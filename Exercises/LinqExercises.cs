@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using LinqConsoleLab.EN.Data;
 
 namespace LinqConsoleLab.EN.Exercises;
@@ -33,7 +34,9 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task02_StudentEmailAddresses()
     {
-        throw NotImplemented(nameof(Task02_StudentEmailAddresses));
+        var query = from s in UniversityData.Students
+            select $"{s.Email}";
+        return query;
     }
 
     /// <summary>
@@ -48,7 +51,10 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task03_StudentsSortedAlphabetically()
     {
-        throw NotImplemented(nameof(Task03_StudentsSortedAlphabetically));
+        var query = from s in UniversityData.Students
+            orderby s.LastName, s.FirstName
+            select $"{s.IndexNumber}, {s.FirstName}, {s.LastName}";
+        return query;
     }
 
     /// <summary>
@@ -63,7 +69,11 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task04_FirstAnalyticsCourse()
     {
-        throw NotImplemented(nameof(Task04_FirstAnalyticsCourse));
+        var query = (from c in UniversityData.Courses
+            where c.Category.Equals("Analytics")
+            select $"{c.Title} - {c.StartDate}")
+            .Take(1);
+        return query;
     }
 
     /// <summary>
@@ -80,7 +90,8 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task05_IsThereAnyInactiveEnrollment()
     {
-        throw NotImplemented(nameof(Task05_IsThereAnyInactiveEnrollment));
+        bool exists = UniversityData.Enrollments.Any(e => !e.IsActive);
+        return new List<string> { exists ? "Yes" : "No" };
     }
 
     /// <summary>
@@ -95,7 +106,8 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task06_DoAllLecturersHaveDepartment()
     {
-        throw NotImplemented(nameof(Task06_DoAllLecturersHaveDepartment));
+        bool res = UniversityData.Lecturers.All(l => l.Department != null);
+        return new List<string> { res ? "1" : "0" };
     }
 
     /// <summary>
@@ -109,7 +121,8 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task07_CountActiveEnrollments()
     {
-        throw NotImplemented(nameof(Task07_CountActiveEnrollments));
+        var activeEns = UniversityData.Enrollments.Where(e => e.IsActive).Count();
+        return new List<string> { activeEns.ToString() };
     }
 
     /// <summary>
@@ -123,7 +136,11 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task08_DistinctStudentCities()
     {
-        throw NotImplemented(nameof(Task08_DistinctStudentCities));
+        var query = (from s in UniversityData.Students
+            orderby s.City
+                select $"{s.City}")
+            .Distinct();
+        return query;
     }
 
     /// <summary>
@@ -138,7 +155,11 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task09_ThreeNewestEnrollments()
     {
-        throw NotImplemented(nameof(Task09_ThreeNewestEnrollments));
+        var query = (
+            from e in UniversityData.Enrollments
+            orderby e.EnrollmentDate descending 
+            select $" Enr date: {e.EnrollmentDate} | Student ID: {e.StudentId} | Course ID: {e.CourseId}").Take(3);
+        return query;
     }
 
     /// <summary>
@@ -154,7 +175,13 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task10_SecondPageOfCourses()
     {
-        throw NotImplemented(nameof(Task10_SecondPageOfCourses));
+        var query = 
+            (from c in UniversityData.Courses
+            orderby c.Title
+                select $"Title: {c.Title} | Category: {c.Category}")
+            .Skip(2)
+            .Take(2);
+        return query;
     }
 
     /// <summary>
@@ -169,7 +196,11 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task11_JoinStudentsWithEnrollments()
     {
-        throw NotImplemented(nameof(Task11_JoinStudentsWithEnrollments));
+        var query = from s in UniversityData.Students
+            join en in UniversityData.Enrollments
+                on s.Id equals en.StudentId
+            select $"First name: {s.FirstName} | Last name: {s.LastName} | Enr date: {en.EnrollmentDate}";
+        return query;
     }
 
     /// <summary>
@@ -185,7 +216,12 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task12_StudentCoursePairs()
     {
-        throw NotImplemented(nameof(Task12_StudentCoursePairs));
+        var query =
+            from e in UniversityData.Enrollments
+            join s in UniversityData.Students on e.StudentId equals s.Id
+            join c in UniversityData.Courses on e.CourseId equals c.Id
+            select $"{s.FirstName} {s.LastName} {c.Title}";
+        return query;
     }
 
     /// <summary>
@@ -200,7 +236,11 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task13_GroupEnrollmentsByCourse()
     {
-        throw NotImplemented(nameof(Task13_GroupEnrollmentsByCourse));
+        var query = from e in UniversityData.Enrollments
+            join c in UniversityData.Courses on e.CourseId equals c.Id
+            group c by c.Title into courseGroup
+            select $"{courseGroup.Key}: {courseGroup.Count()}";
+        return query;
     }
 
     /// <summary>
@@ -217,7 +257,13 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task14_AverageGradePerCourse()
     {
-        throw NotImplemented(nameof(Task14_AverageGradePerCourse));
+        var query = 
+            from e in UniversityData.Enrollments
+            where e.FinalGrade != null
+            join c in UniversityData.Courses on e.CourseId equals c.Id
+            group e.FinalGrade by c.Title into courseGroup
+            select $"{courseGroup.Key}: {courseGroup.Average()}";
+        return query;
     }
 
     /// <summary>
@@ -233,7 +279,12 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task15_LecturersAndCourseCounts()
     {
-        throw NotImplemented(nameof(Task15_LecturersAndCourseCounts));
+        var query = 
+            from l in UniversityData.Lecturers
+            join c in UniversityData.Courses on l.Id equals c.LecturerId into courseBucket
+            select $"{l.FirstName} {l.LastName}: {courseBucket.Count()}";
+        return query;
+    
     }
 
     /// <summary>
