@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using LinqConsoleLab.EN.Data;
 
 namespace LinqConsoleLab.EN.Exercises;
@@ -70,10 +69,12 @@ public sealed class LinqExercises
     public IEnumerable<string> Task04_FirstAnalyticsCourse()
     {
         var query = (from c in UniversityData.Courses
-            where c.Category.Equals("Analytics")
-            select $"{c.Title} - {c.StartDate}")
-            .Take(1);
-        return query;
+                where c.Category.Equals("Analytics")
+                select $"Course: {c.Title} - Start date: {c.StartDate}")
+            .FirstOrDefault();
+        return query == null
+            ? new[] { "Course does not exist" }
+            : new[] { query };
     }
 
     /// <summary>
@@ -284,7 +285,6 @@ public sealed class LinqExercises
             join c in UniversityData.Courses on l.Id equals c.LecturerId into courseBucket
             select $"{l.FirstName} {l.LastName}: {courseBucket.Count()}";
         return query;
-    
     }
 
     /// <summary>
@@ -301,7 +301,11 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Task16_HighestGradePerStudent()
     {
-        throw NotImplemented(nameof(Task16_HighestGradePerStudent));
+        return UniversityData.Students
+            .Join(UniversityData.Enrollments, s => s.Id, en => en.StudentId, (s, en) => new {s,en})
+            .Where(x => x.en.FinalGrade != null)
+            .GroupBy(x => new { x.s.FirstName, x.s.LastName })
+            .Select(x => $"{x.Key.FirstName} {x.Key.LastName} {x.Max(g => g.en.FinalGrade)}");
     }
 
     /// <summary>
@@ -319,7 +323,12 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Challenge01_StudentsWithMoreThanOneActiveCourse()
     {
-        throw NotImplemented(nameof(Challenge01_StudentsWithMoreThanOneActiveCourse));
+        return UniversityData.Students
+            .Join(UniversityData.Enrollments, s => s.Id, en => en.StudentId, (s, en) => new {s,en})
+            .Where(x => x.en.IsActive)
+            .GroupBy(x => new { x.s.FirstName, x.s.LastName })
+            .Where(x => x.Count() > 1)
+            .Select(x => $"{x.Key.FirstName} {x.Key.LastName} {x.Count()}");
     }
 
     /// <summary>
@@ -336,7 +345,12 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Challenge02_AprilCoursesWithoutFinalGrades()
     {
-        throw NotImplemented(nameof(Challenge02_AprilCoursesWithoutFinalGrades));
+        var query = from c in UniversityData.Courses
+            where c.StartDate.Month == 4 && c.StartDate.Year == 2026
+            join e in UniversityData.Enrollments on c.Id equals e.CourseId into courseBucket
+            where courseBucket.Any() && courseBucket.All(en => en.FinalGrade == null)
+            select $"{c.Title}";
+        return query;
     }
 
     /// <summary>
@@ -354,7 +368,14 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Challenge03_LecturersAndAverageGradeAcrossTheirCourses()
     {
-        throw NotImplemented(nameof(Challenge03_LecturersAndAverageGradeAcrossTheirCourses));
+        var query = 
+            from l in UniversityData.Lecturers
+            join c in UniversityData.Courses on l.Id equals c.LecturerId
+            join e in UniversityData.Enrollments on c.Id equals e.CourseId
+            where e.FinalGrade != null
+            group e.FinalGrade by new { l.FirstName, l.LastName } into g
+            select $"{g.Key.FirstName} {g.Key.LastName}: {g.Average()}";
+        return query;
     }
 
     /// <summary>
@@ -372,7 +393,14 @@ public sealed class LinqExercises
     /// </summary>
     public IEnumerable<string> Challenge04_CitiesAndActiveEnrollmentCounts()
     {
-        throw NotImplemented(nameof(Challenge04_CitiesAndActiveEnrollmentCounts));
+        var query = 
+            from s in UniversityData.Students
+            join en in UniversityData.Enrollments on s.Id equals en.StudentId
+            where en.IsActive
+            group en by s.City into cityGroup
+            orderby cityGroup.Count() descending
+            select $"{cityGroup.Key}: {cityGroup.Count()}";
+        return query;
     }
 
     private static NotImplementedException NotImplemented(string methodName)
